@@ -1,0 +1,286 @@
+/* Forgebase product homepage. Tokens follow the app (Forgebase src/theme/tokens.ts); muted/link are lighter for WCAG AA
+   on web text. Motion is transform/opacity only; custom properties are set by home.js (--heat, --enter, --exit, --fill). */
+@property --heat { syntax: '<number>'; inherits: true; initial-value: 0.12; }
+:root {
+  color-scheme: dark;
+  --bg: #111111; --bg2: #0c0c0d; --card: #1c1c1c; --card2: #262626; --line: #2c2c2c; --steel: #3a3a3a;
+  --text: #f5f5f5; --soft: #d6d7dc; --muted: #a3a6b0; --accent: #ff4d00; --link: #ff7a3d; --amber: #ff9a3d;
+  --heat: 0.12; --enter: 1; --exit: 0; --fill: 2.4;
+  --gutter: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --head: 64px;
+  transition: --heat 1.6s ease;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: var(--head); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: clip; overflow-wrap: break-word; }
+img { max-width: 100%; }
+a { color: var(--link); }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 6px; }
+a.skip { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--bg); padding: .6rem 1rem; border-radius: 10px; }
+a.skip:focus { left: 16px; }
+.wrap { max-width: 76rem; margin: 0 auto; padding: 0 var(--gutter); }
+.eyebrow, .kicker { margin: 0; color: var(--muted); font-size: .78rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+h1, h2 { font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: -.01em; line-height: 1.02; padding-right: .12em; text-wrap: balance; }
+
+/* ---------- Living Steel: the app's own texture layers (steel + five heat zones), opacity driven by --heat ---------- */
+.forge { position: fixed; z-index: -1; top: 0; right: 0; width: min(1500px, 150vw); aspect-ratio: 800 / 360; pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 62% 70% at 68% 34%, #000 30%, transparent 78%); mask-image: radial-gradient(ellipse 62% 70% at 68% 34%, #000 30%, transparent 78%); }
+.forge img, .forge .zone { position: absolute; inset: 0; width: 100%; height: 100%; }
+.forge .steel { opacity: .55; }
+.forge .zone { animation: breathe 6.8s ease-in-out infinite; }
+.forge .z2 { animation-duration: 7.4s; animation-delay: -2s; } .forge .z3 { animation-duration: 6.2s; animation-delay: -4s; }
+.forge .z4 { animation-duration: 7.8s; animation-delay: -1s; } .forge .z5 { animation-duration: 7s; animation-delay: -3s; }
+/* Same ramps as the app: zones light one after another as heat rises; the wide spread follows the cracks. */
+.forge .z1 .core { opacity: clamp(0, calc(var(--heat) / .3), 1); }              .forge .z1 .spread { opacity: clamp(0, calc((var(--heat) - .12) / .4), 1); }
+.forge .z2 .core { opacity: clamp(0, calc((var(--heat) - .1) / .3), 1); }       .forge .z2 .spread { opacity: clamp(0, calc((var(--heat) - .22) / .4 * .9), .9); }
+.forge .z3 .core { opacity: clamp(0, calc((var(--heat) - .25) / .3 * .95), .95); } .forge .z3 .spread { opacity: clamp(0, calc((var(--heat) - .37) / .4 * .85), .85); }
+.forge .z4 .core { opacity: clamp(0, calc((var(--heat) - .42) / .3 * .9), .9); }  .forge .z4 .spread { opacity: clamp(0, calc((var(--heat) - .54) / .4 * .8), .8); }
+.forge .z5 .core { opacity: clamp(0, calc((var(--heat) - .58) / .3 * .85), .85); } .forge .z5 .spread { opacity: clamp(0, calc((var(--heat) - .7) / .4 * .75), .75); }
+@keyframes breathe { 50% { opacity: .72; } }
+/* Original CSS fallback without image files (home.mjs STEEL = 'css'; for when the rights to the AI texture are not
+   cleared, RELEASE_BLOCKERS #6 / L8): brushed steel plus five ember seams with the same zones, ramps and breathing. */
+.forge-css { background:
+  repeating-linear-gradient(101deg, rgba(255,255,255,.03) 0 1px, transparent 1px 4px),
+  repeating-linear-gradient(97deg, rgba(0,0,0,.22) 0 2px, transparent 2px 11px),
+  radial-gradient(90% 80% at 66% 30%, #2b2c2f, #18191b 55%, #111 85%); }
+.forge-css i { position: absolute; inset: 0; mix-blend-mode: screen; }
+.forge-css .core { background: linear-gradient(var(--a), transparent calc(var(--p) - 1.2%), rgba(255,160,90,.6) var(--p), rgba(255,77,0,.55) calc(var(--p) + .5%), transparent calc(var(--p) + 2%));
+  -webkit-mask-image: radial-gradient(ellipse 14% 20% at var(--x) var(--y), #000, transparent 72%); mask-image: radial-gradient(ellipse 14% 20% at var(--x) var(--y), #000, transparent 72%); }
+.forge-css .spread { background: radial-gradient(ellipse 30% 34% at var(--x) var(--y), rgba(255,77,0,.26), rgba(255,77,0,.06) 55%, transparent 75%); }
+.forge-css .z1 { --x: 72%; --y: 24%; --a: 152deg; --p: 38%; } .forge-css .z2 { --x: 56%; --y: 40%; --a: 140deg; --p: 47%; }
+.forge-css .z3 { --x: 84%; --y: 50%; --a: 160deg; --p: 58%; } .forge-css .z4 { --x: 42%; --y: 22%; --a: 146deg; --p: 30%; }
+.forge-css .z5 { --x: 66%; --y: 64%; --a: 156deg; --p: 66%; }
+.paused .forge .zone, .paused .face::after { animation-play-state: paused; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background: repeating-linear-gradient(108deg, rgba(255,255,255,.016) 0 1px, transparent 1px 7px), linear-gradient(165deg, #171819 0%, #111 42%, #0b0b0c 100%); }
+
+/* ---------- Header ---------- */
+.site-header { position: fixed; inset: 0 0 auto; z-index: 50; padding-top: env(safe-area-inset-top); transition: background-color .35s, border-color .35s, transform .35s; border-bottom: 1px solid transparent; }
+.scrolled .site-header { background: rgba(14,14,14,.97); border-color: var(--line); }
+.no-js .site-header { position: absolute; }
+.bar { display: flex; align-items: center; gap: .5rem; height: var(--head); max-width: 76rem; margin: 0 auto; padding: 0 var(--gutter); }
+.brand { display: inline-flex; align-items: center; gap: .55rem; min-height: 48px; color: var(--text); text-decoration: none; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .02em; font-size: 1.05rem; padding-right: .1em; white-space: nowrap; margin-right: auto; }
+.mark { display: block; flex: none; }
+.primary { display: none; gap: 1.75rem; margin-right: .75rem; }
+.primary a { color: var(--soft); text-decoration: none; font-size: .78rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; padding: .9rem 0; }
+.primary a:hover { color: var(--text); }
+details > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+.langs { position: relative; }
+.langs summary, .menu summary { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; border-radius: 14px; color: var(--soft); font-size: .8rem; font-weight: 700; letter-spacing: .08em; }
+.langs summary:hover, .menu summary:hover { background: rgba(255,255,255,.05); color: var(--text); }
+.langs summary span::after { content: ""; display: inline-block; width: .38em; height: .38em; margin-left: .45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-.2em) rotate(45deg); }
+.langs .lang-list { position: absolute; right: 0; top: calc(100% + 6px); min-width: 12rem; margin: 0; padding: .4rem; list-style: none; background: #161616; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,.55); }
+.lang-list a, .lang-list span[aria-current] { display: flex; align-items: center; min-height: 44px; padding: 0 .8rem; border-radius: 10px; color: var(--soft); text-decoration: none; font-size: .9rem; }
+.lang-list a:hover { background: var(--card2); color: var(--text); }
+.lang-list span[aria-current] { color: var(--text); background: var(--card2); }
+.lang-list .code { min-width: 2.6em; font-weight: 700; letter-spacing: .06em; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 1.5rem; border-radius: 16px; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .06em; text-decoration: none; transition: filter .2s, background-color .2s; }
+.btn.primary { background: var(--accent); color: #111; }
+.btn.secondary { background: rgba(38,38,38,.8); color: var(--text); border: 1px solid var(--steel); }
+.btn:hover { filter: brightness(1.1); }
+.btn-play { display: none; min-height: 44px; padding: 0 1.1rem; font-size: .78rem; background: transparent; color: var(--text); border: 1px solid var(--steel); }
+.btn-play:hover { border-color: var(--accent); }
+.menu { position: static; }
+.burger, .burger::before, .burger::after { display: block; width: 20px; height: 2px; background: currentColor; border-radius: 2px; transition: transform .25s, opacity .25s; }
+.burger { position: relative; } .burger::before, .burger::after { content: ""; position: absolute; left: 0; } .burger::before { top: -6px; } .burger::after { top: 6px; }
+.menu[open] .burger { background: transparent; } .menu[open] .burger::before { transform: translateY(6px) rotate(45deg); } .menu[open] .burger::after { transform: translateY(-6px) rotate(-45deg); }
+.menu-panel { position: fixed; left: 0; right: 0; top: calc(var(--head) + env(safe-area-inset-top)); max-height: calc(100dvh - var(--head)); overflow-y: auto; padding: 1rem var(--gutter) 2rem; background: #0e0e0e; border-bottom: 1px solid var(--line); }
+.menu-panel nav { display: grid; }
+.menu-panel nav a { display: flex; align-items: center; min-height: 56px; color: var(--text); text-decoration: none; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .04em; font-size: 1.25rem; border-bottom: 1px solid var(--line); }
+.menu-h { margin: 1.5rem 0 .25rem; color: var(--muted); font-size: .75rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+.menu-panel .lang-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .25rem; }
+.menu .langs { display: none; }
+@media (min-width: 960px) {
+  .primary, .btn-play { display: inline-flex; }
+  .menu { display: none; }
+}
+@media (max-width: 359px) { .bar > .langs { display: none; } }
+@media (max-width: 359px) { .brand span { display: none; } }
+.immersive .site-header { transform: translateY(-100%); }
+.immersive .site-header:focus-within { transform: none; }
+
+/* ---------- The phone: one physical Android device in CSS 3D (the screen is a real app capture) ----------
+   Proportions follow --base (device width): uniform bezel 3.4 %, so the screen keeps the capture's 382:844 ratio.
+   Depth = six stacked slabs behind the face (graphite body, metal rail light at the edges); keys sit on the rail. */
+.slot { position: relative; width: var(--dw); aspect-ratio: 470 / 1000; }
+.device { --base: var(--dw, 300px); --t: calc(var(--base) * .036); --r: calc(var(--base) * .15);
+  position: absolute; left: 0; top: 0; width: var(--base); aspect-ratio: 470 / 1000; transform-style: preserve-3d; transform-origin: 50% 50%; }
+.body { position: absolute; inset: 0; transform-style: preserve-3d; }
+.slab, .face { position: absolute; inset: 0; border-radius: var(--r); }
+.slab { background: linear-gradient(90deg, #8c8f94, #3b3d40 4%, #1a1b1d 22%, #141516 50%, #1a1b1d 78%, #3b3d40 96%, #8c8f94); }
+.s1 { transform: translateZ(calc(var(--t) * -.16)); } .s2 { transform: translateZ(calc(var(--t) * -.33)); } .s3 { transform: translateZ(calc(var(--t) * -.5)); }
+.s4 { transform: translateZ(calc(var(--t) * -.66)); } .s5 { transform: translateZ(calc(var(--t) * -.83)); }
+.s6 { transform: translateZ(calc(var(--t) * -1)); background: linear-gradient(160deg, #2c2d30, #121314 60%); box-shadow: 0 0 0 1px #0a0a0a; }
+.key { position: absolute; left: calc(100% - var(--t) * .12); width: calc(var(--t) * .42); border-radius: 0 4px 4px 0;
+  background: linear-gradient(90deg, #26272a, #8a8d91 55%, #3a3b3e); transform: translateZ(calc(var(--t) * -.5)); }
+.k1 { top: 21%; height: 6%; } .k2 { top: 30%; height: 11.5%; }
+/* Face: brushed-steel rim with a chamfer highlight, thin black bezel, screen, punch-hole camera and a faint glass sheen. */
+.face { background: linear-gradient(135deg, #a2a5aa, #4a4c50 10%, #232426 30%, #1b1c1e 55%, #3b3d40 85%, #8e9196);
+  box-shadow: 0 calc(var(--base) * .12) calc(var(--base) * .3) calc(var(--base) * -.08) rgba(0,0,0,.85), 0 0 0 .5px rgba(0,0,0,.9); }
+.face::before { content: ""; position: absolute; inset: calc(var(--base) * .011); border-radius: calc(var(--r) - var(--base) * .011); background: #050506;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.05); }
+.screen { position: absolute; inset: calc(var(--base) * .034); border-radius: calc(var(--r) - var(--base) * .034); overflow: hidden; background: #111; }
+.cam { position: absolute; z-index: 2; top: calc(var(--base) * .072); left: 50%; width: calc(var(--base) * .036); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 36% 34%, #33405a, #07080a 55%); box-shadow: 0 0 0 calc(var(--base) * .005) #0c0c0d; transform: translateX(-50%); }
+.glass { position: absolute; inset: calc(var(--base) * .034); border-radius: calc(var(--r) - var(--base) * .034); pointer-events: none;
+  background: linear-gradient(calc(118deg + var(--gl, 0deg)), rgba(255,255,255,.07), rgba(255,255,255,0) 30%, rgba(255,255,255,0) 72%, rgba(255,255,255,.03)); }
+/* Warm light from the Living Steel catching the rim, breathing with it. */
+.face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: calc(var(--base) * .011);
+  background: linear-gradient(calc(115deg + var(--gl, 0deg)), transparent 35%, rgba(255,140,60,calc(.16 + var(--heat) * .34)) 52%, transparent 68%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: edge 7s ease-in-out infinite; }
+@keyframes edge { 50% { opacity: .65; } }
+/* Without JS the phone stands in the hero slot at a fixed three-quarter angle. */
+.slot > .device { --base: var(--dw); transform: perspective(1800px) rotateX(7deg) rotateY(-20deg) rotateZ(2deg); }
+/* With JS: one fixed 3D layer above the page backgrounds and below the reading cards; home.js sets the transforms. */
+.phone-layer { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; perspective: 1800px; }
+.phone-layer .device { will-change: transform; }
+.p-glow, .p-shadow { position: absolute; left: 0; top: 0; width: 100px; height: 100px; border-radius: 50%; will-change: transform, opacity; }
+.p-glow { background: radial-gradient(closest-side, rgba(255,77,0,calc(.07 + var(--heat) * .24)), rgba(255,77,0,.025) 62%, transparent); }
+.p-shadow { height: 20px; background: radial-gradient(closest-side, rgba(0,0,0,.8), rgba(0,0,0,.35) 55%, transparent); }
+
+/* ---------- Hero ---------- */
+.hero { overflow-x: clip; position: relative; min-height: 100svh; display: grid; align-content: center; gap: 2.5rem; padding: calc(var(--head) + 2rem) var(--gutter) 3rem; max-width: 76rem; margin: 0 auto; }
+.hero h1 { margin: .8rem 0 1rem; font-size: clamp(2.5rem, 11vw, 6rem); }
+.hero h1 span { display: block; color: var(--accent); }
+.sub { margin: 0 0 .9rem; font-size: clamp(1.05rem, 3.6vw, 1.35rem); font-weight: 700; color: var(--text); }
+.lead { margin: 0 0 1.8rem; max-width: 34rem; color: var(--soft); }
+.ctas { display: flex; flex-wrap: wrap; gap: .75rem; }
+.hero-phone { display: grid; justify-items: center; }
+.slot-hero { --dw: min(270px, 64vw); }
+.hero-copy { will-change: opacity, transform; }
+@media (min-width: 960px) {
+  .hero { grid-template-columns: 1.15fr .85fr; align-items: center; padding-top: calc(var(--head) + 3rem); }
+  .slot-hero { --dw: min(320px, calc((100svh - 190px) / 2.13)); }
+}
+@media (max-width: 959px) { .hero { text-align: center; justify-items: center; } .lead { margin-inline: auto; } .ctas { justify-content: center; } }
+
+/* ---------- Story: sticky device stage + chapters that scroll naturally ---------- */
+.story { position: relative; display: grid; }
+.stage { position: sticky; top: 0; z-index: 2; height: 100svh; display: grid; place-items: center; overflow: hidden; pointer-events: none; }
+.slot-story { --dw: min(270px, 62vw, 38svh); }
+.no-js .stage { display: none; }
+.shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: translateY(2.5%) scale(.985); transition: opacity .55s ease, transform .55s ease; }
+.shot.on { opacity: 1; transform: none; }
+.final { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, #241510, #111 70%); opacity: 0; transition: opacity .6s; }
+.final img { width: 62%; height: auto; }
+.final.on { opacity: 1; }
+.preview-tag { position: absolute; left: 50%; bottom: max(1rem, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; padding: .35rem .8rem; border-radius: 999px; background: rgba(12,12,12,.8); border: 1px solid var(--line); color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
+.stage-cap { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; color: var(--soft); font-size: .9rem; text-align: center; transition: opacity .3s; }
+.chapters { position: relative; z-index: 2; }
+.chapter { position: relative; padding: 0 var(--gutter); }
+.chapter-head { max-width: 30rem; }
+.chapter-head h2 { margin: .6rem 0 1rem; font-size: clamp(1.9rem, 6vw, 3.4rem); }
+.chapter-head p:last-child { margin: 0; color: var(--soft); }
+.kicker span { color: var(--accent); margin-right: .4em; }
+.steps { list-style: none; margin: 0; padding: 0; }
+.step figure { margin: 0; }
+.static-shot { display: block; width: min(260px, 70vw); height: auto; margin: 1.5rem 0 .6rem; border-radius: 30px; border: 8px solid #1a1a1b; box-shadow: 0 0 0 1px #333; }
+.step figcaption { color: var(--muted); font-size: .9rem; }
+/* With JS the device on the stage shows the screens; the step captions stay for screen readers and drive the story. */
+.js .static-shot { display: none; }
+.js .step { min-height: 70vh; }
+.js .step figcaption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.js .chapter.last .step { min-height: 90vh; }
+.no-js .chapter { padding-top: 4rem; padding-bottom: 2rem; }
+.no-js .steps { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+
+@media (min-width: 960px) {
+  .story { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); max-width: 76rem; margin: 0 auto; }
+  .stage { grid-column: 2; grid-row: 1; }
+  .slot-story { --dw: min(330px, 34vh, 30vw); }
+  .stage-cap { bottom: 4.2rem; }
+  .chapters { grid-column: 1; grid-row: 1; }
+  .js .chapter-head { position: sticky; top: calc(50vh - 12rem); padding-top: 14vh; }
+  .js .chapter { padding-bottom: 10vh; }
+}
+/* Mobile: the device grows until its frame leaves the viewport and the app screen fills it, then returns. */
+@media (max-width: 959px) {
+  .stage, .chapters { grid-area: 1 / 1; }
+  .stage-cap { top: calc(env(safe-area-inset-top) + .9rem); padding: .35rem .8rem; border-radius: 999px; background: rgba(12,12,12,.82); max-width: calc(100vw - 2 * var(--gutter)); white-space: normal; }
+  .preview-tag { bottom: auto; top: calc(env(safe-area-inset-top) + 3.4rem); }
+  .immersive .stage-cap { opacity: 0; }
+  .immersive .preview-tag { top: calc(env(safe-area-inset-top) + .7rem); font-size: .64rem; background: rgba(12,12,12,.92); }
+  .js .chapter { display: flex; flex-direction: column-reverse; }
+  .js .chapter-head { position: sticky; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 2; margin: 0 auto; padding: 1.1rem 1.2rem 1.2rem; max-width: 34rem; border-radius: 20px;
+    background: rgba(13,13,13,.9); border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(0,0,0,.6); }
+  .js .chapter-head h2 { font-size: clamp(1.45rem, 6.4vw, 2rem); margin: .35rem 0 .5rem; }
+  .js .chapter-head p:last-child { font-size: .88rem; line-height: 1.45; }
+  .js .step { min-height: 85svh; }
+  .js .chapter:first-child { padding-top: 60svh; }
+}
+@media (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
+  .js .chapter-head { max-width: 50%; margin-left: 0; }
+  .js .chapter-head p:last-child { display: none; }
+  .slot-story { --dw: min(200px, 28svh); }
+}
+
+/* ---------- Content sections ---------- */
+section.features, section.philosophy, section.privacy, section.about, section.download { position: relative; padding: clamp(4rem, 10vw, 7rem) 0; border-top: 1px solid var(--line); background: rgba(13,13,13,.72); }
+section h2 { margin: .6rem 0 1.5rem; font-size: clamp(1.8rem, 6vw, 3rem); }
+.feature-list { margin: 2rem 0 0; display: grid; gap: 0 2.5rem; }
+.feature-list div { padding: 1.1rem 0 1.2rem; border-top: 1px solid var(--line); }
+.feature-list dt { font-weight: 800; font-size: 1.05rem; }
+.feature-list dt::before { content: ""; display: inline-block; width: .42rem; height: .42rem; margin-right: .7rem; background: var(--accent); transform: translateY(-.15rem) rotate(45deg); }
+.feature-list dd { margin: .3rem 0 0; color: var(--muted); }
+@media (min-width: 720px) { .feature-list { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1100px) { .feature-list { grid-template-columns: repeat(3, 1fr); } }
+.split { display: grid; gap: 1.5rem 4rem; }
+.split p { color: var(--soft); max-width: 40rem; }
+@media (min-width: 880px) { .split { grid-template-columns: 1fr 1.3fr; align-items: start; } }
+.quote { margin: 0; font-size: clamp(1.3rem, 4.6vw, 1.8rem); line-height: 1.15; font-weight: 900; font-style: italic; text-transform: uppercase; border-left: 3px solid var(--accent); padding-left: 1rem; color: var(--text) !important; }
+.checks { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; gap: .8rem; }
+.checks li { position: relative; padding-left: 1.6rem; color: var(--text); }
+.checks li::before { content: ""; position: absolute; left: 0; top: .55em; width: .8rem; height: .45rem; border: solid var(--accent); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.backup { padding: 1rem 1.1rem; border-left: 2px solid var(--steel); background: rgba(28,28,28,.6); border-radius: 0 12px 12px 0; font-size: .95rem; }
+.arrow { display: inline-flex; align-items: center; min-height: 48px; font-weight: 700; text-decoration: none; }
+.arrow::after { content: "→"; margin-left: .5rem; transition: transform .2s; }
+.arrow:hover::after { transform: translateX(4px); }
+section.download { text-align: center; background: radial-gradient(ellipse 60% 70% at 50% 0%, rgba(255,77,0,.08), transparent 70%), rgba(11,11,11,.85); }
+.download-mark { display: block; width: min(220px, 50vw); height: auto; margin: 0 auto 2rem; }
+/* With JS the same phone lands here showing the emblem; the flat emblem image is the no-JS fallback. */
+.slot-final { --dw: min(160px, 40vw, 26svh); margin: 0 auto 2.5rem; }
+.js .download-mark, .no-js .slot-final, .no-js .slot-story { display: none; }
+@media (min-width: 960px) { .slot-final { --dw: min(190px, 25vh); } }
+.download h2 { font-size: clamp(2.2rem, 8vw, 4.6rem); }
+.download h2 span { display: block; color: var(--accent); }
+.download .lead { margin-inline: auto; }
+.stores { display: flex; flex-wrap: wrap; justify-content: center; gap: .9rem; }
+.store { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .1rem; min-width: 13.5rem; min-height: 64px; padding: .7rem 1.3rem; border-radius: 16px; text-align: left; text-decoration: none; border: 1px solid var(--steel); background: linear-gradient(160deg, #222324, #151516); }
+.store-k { color: var(--text); font-weight: 800; font-size: 1.05rem; }
+.store-v { color: var(--muted); font-size: .8rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.store.on { border-color: var(--accent); }
+.store.on .store-v { color: var(--link); }
+.store.off { cursor: default; }
+.store-note { margin: 1rem 0 0; color: var(--muted); font-size: .9rem; }
+.stores-footer { flex-direction: column; align-items: stretch; max-width: 16rem; }
+.stores-footer .store { min-width: 0; min-height: 52px; padding: .45rem .9rem; }
+.stores-footer .store-k { font-size: .9rem; }
+
+/* ---------- Footer ---------- */
+.site-footer { padding: 3rem 0 calc(3rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg2); color: var(--muted); font-size: .92rem; }
+.site-footer .wrap { display: grid; gap: 2rem; }
+.foot-brand { display: flex; gap: .8rem; align-items: flex-start; }
+.foot-brand strong { color: var(--text); font-style: italic; text-transform: uppercase; }
+.foot-brand a { display: inline-block; padding: .5rem 0; }
+.site-footer h2 { margin: 0 0 .4rem; font-size: .75rem; font-style: normal; letter-spacing: .18em; color: var(--muted); }
+.site-footer ul { list-style: none; margin: 0; padding: 0; }
+.site-footer nav li a { display: inline-block; padding: .5rem 0; color: var(--text); text-decoration: none; }
+.site-footer nav li a:hover { color: var(--link); }
+.foot-langs { display: flex; flex-wrap: wrap; gap: .1rem .9rem; }
+.foot-langs a, .foot-langs span[aria-current] { padding: 0; min-height: 44px; background: none; }
+.foot-langs .code { display: none; }
+.foot-langs span[aria-current] { color: var(--text); }
+@media (min-width: 880px) { .site-footer .wrap { grid-template-columns: 1.3fr 1fr 1fr 1.2fr; } }
+
+/* Chinese: upright headings (no synthetic italic on Han characters), lighter tracking, Traditional-Chinese system fonts. */
+body:lang(zh) { font-family: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Noto Sans CJK TC", sans-serif; }
+:is(h2, .btn, .eyebrow, .kicker, .primary a, .menu-panel nav a, .quote, .store-v):lang(zh) { font-style: normal; letter-spacing: .04em; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { transition: none; }
+  .forge .zone, .face::after { animation: none; }
+  .shot, .final, .chapter-head, .site-header { transition: none; }
+}
+.site-header:has(.menu[open]) { background: #0e0e0e; }
