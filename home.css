@@ -98,8 +98,6 @@ details > summary::-webkit-details-marker { display: none; }
 }
 @media (max-width: 359px) { .bar > .langs { display: none; } }
 @media (max-width: 359px) { .brand span { display: none; } }
-.immersive .site-header { transform: translateY(-100%); }
-.immersive .site-header:focus-within { transform: none; }
 
 /* ---------- The phone: one physical Android device in CSS 3D (the screen is a real app capture) ----------
    Proportions follow --base (device width): uniform bezel 3.4 %, so the screen keeps the capture's 382:844 ratio.
@@ -166,7 +164,6 @@ details > summary::-webkit-details-marker { display: none; }
 .final { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, #241510, #111 70%); opacity: 0; transition: opacity .6s; }
 .final img { width: 62%; height: auto; }
 .final.on { opacity: 1; }
-.preview-tag { position: absolute; left: 50%; bottom: max(1rem, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; padding: .35rem .8rem; border-radius: 999px; background: rgba(12,12,12,.8); border: 1px solid var(--line); color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
 .stage-cap { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; color: var(--soft); font-size: .9rem; text-align: center; transition: opacity .3s; }
 .chapters { position: relative; z-index: 2; }
 .chapter { position: relative; padding: 0 var(--gutter); }
@@ -195,26 +192,54 @@ details > summary::-webkit-details-marker { display: none; }
   .js .chapter-head { position: sticky; top: calc(50vh - 12rem); padding-top: 14vh; }
   .js .chapter { padding-bottom: 10vh; }
 }
-/* Mobile: the device grows until its frame leaves the viewport and the app screen fills it, then returns. */
+/* ---------- Mobile (< 960 px): a calm, reliable presentation of the same phone ----------
+   The phone is ONE flat plane (no stacked 3D slabs: mobile GPUs mis-sorted or dropped those layers), it never grows past
+   its slot, and all text stays outside the screen. Portrait: phone on top of the stage, chapter text scrolls below it
+   and fades out before it reaches the phone (home.js). Landscape: phone left, text right. */
 @media (max-width: 959px) {
+  .device, .body { transform-style: flat; }
+  .slab:not(.s6), .key { display: none; }
+  .s6 { transform: translate(var(--ex, 0px), var(--ey, 0px)); }
+  .stage-cap { display: none; }
+  /* Screen change: the new screen slides over the previous one (both opaque, never blended, never empty). */
+  .shot, .final { opacity: 1; visibility: hidden; transform: translateX(100%); transition: none; }
+  .shot.left, .final.left { transform: translateX(-100%); }
+  .shot.prev, .final.prev { visibility: visible; transform: none; z-index: 1; }
+  .shot.on, .final.on { visibility: visible; transform: none; z-index: 2; transition: transform .34s cubic-bezier(.22,.7,.2,1); }
+  .hero { min-height: 0; align-content: start; gap: 1.6rem; padding-top: calc(var(--head) + env(safe-area-inset-top) + 1.1rem); padding-bottom: 2.5rem; }
+  .hero h1 { font-size: clamp(2.3rem, 11.5vw, 3.6rem); margin: .55rem 0 .7rem; }
+  .sub { margin-bottom: .5rem; }
+  .hero .lead { font-size: .95rem; line-height: 1.5; margin-bottom: 1.2rem; }
+  .ctas { gap: .6rem; }
+  .ctas .btn { min-height: 48px; padding: 0 1rem; font-size: .84rem; letter-spacing: .04em; }
+  .slot-hero { --dw: min(250px, 58vw, 40svh); }
+  .js .chapter-head { max-width: 34rem; }
+  .js .chapter-head h2 { font-size: clamp(1.45rem, 6.6vw, 2.1rem); margin: .35rem 0 .55rem; }
+  .js .chapter-head p:last-child { font-size: .95rem; line-height: 1.5; }
+  .js .steps { margin-top: 1.4rem; }
+  .js .step figcaption { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal;
+    display: flex; gap: .65rem; color: var(--soft); font-size: .95rem; font-weight: 600; }
+  .js .step figcaption::before { content: ""; flex: none; width: 1.1rem; height: 2px; margin-top: .75em; background: var(--accent); }
+}
+@media (max-width: 959px) and (orientation: portrait) {
+  .story { --sdw: min(250px, 62vw, calc((100svh - var(--head) - env(safe-area-inset-top)) * .27)); }
   .stage, .chapters { grid-area: 1 / 1; }
-  .stage-cap { top: calc(env(safe-area-inset-top) + .9rem); padding: .35rem .8rem; border-radius: 999px; background: rgba(12,12,12,.82); max-width: calc(100vw - 2 * var(--gutter)); white-space: normal; }
-  .preview-tag { bottom: auto; top: calc(env(safe-area-inset-top) + 3.4rem); }
-  .immersive .stage-cap { opacity: 0; }
-  .immersive .preview-tag { top: calc(env(safe-area-inset-top) + .7rem); font-size: .64rem; background: rgba(12,12,12,.92); }
-  .js .chapter { display: flex; flex-direction: column-reverse; }
-  .js .chapter-head { position: sticky; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 2; margin: 0 auto; padding: 1.1rem 1.2rem 1.2rem; max-width: 34rem; border-radius: 20px;
-    background: rgba(13,13,13,.9); border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(0,0,0,.6); }
-  .js .chapter-head h2 { font-size: clamp(1.45rem, 6.4vw, 2rem); margin: .35rem 0 .5rem; }
-  .js .chapter-head p:last-child { font-size: .88rem; line-height: 1.45; }
-  .js .step { min-height: 85svh; }
-  .js .chapter:first-child { padding-top: 60svh; }
+  .stage { place-items: start center; padding-top: calc(var(--head) + env(safe-area-inset-top) + 10px); }
+  .slot-story { --dw: var(--sdw); }
+  .js .chapters { padding-top: calc(var(--head) + env(safe-area-inset-top) + 10px + var(--sdw) * 2.1277 + 1.75rem); }
+  .js .chapter { max-width: 34rem; margin: 0 auto; padding: 0 var(--gutter) 7svh; }
+  .js .step { min-height: 19svh; }
+  .js .chapter.last .step { min-height: 30svh; }
 }
-@media (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
-  .js .chapter-head { max-width: 50%; margin-left: 0; }
-  .js .chapter-head p:last-child { display: none; }
-  .slot-story { --dw: min(200px, 28svh); }
+@media (max-width: 959px) and (orientation: landscape) {
+  .story { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+  .stage { grid-area: 1 / 1; place-items: start center; padding-top: calc(var(--head) + 8px); }
+  .chapters { grid-area: 1 / 2; }
+  .slot-story { --dw: min(230px, calc((100svh - var(--head) - 24px) * .47)); }
+  .js .chapter { padding: 3rem var(--gutter) 12svh 0; }
+  .js .step { min-height: 55svh; }
 }
+.demo-note { margin: 1.4rem 0 0; color: var(--muted); font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 
 /* ---------- Content sections ---------- */
 section.features, section.philosophy, section.privacy, section.about, section.download { position: relative; padding: clamp(4rem, 10vw, 7rem) 0; border-top: 1px solid var(--line); background: rgba(13,13,13,.72); }
@@ -281,6 +306,6 @@ body:lang(zh) { font-family: system-ui, -apple-system, "PingFang TC", "Microsoft
 @media (prefers-reduced-motion: reduce) {
   :root { transition: none; }
   .forge .zone, .face::after { animation: none; }
-  .shot, .final, .chapter-head, .site-header { transition: none; }
+  .shot, .final, .shot.on, .final.on, .chapter-head, .site-header { transition: none; }
 }
 .site-header:has(.menu[open]) { background: #0e0e0e; }

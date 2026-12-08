@@ -4,13 +4,15 @@
   const root = document.documentElement;
   root.classList.replace('no-js', 'js');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  // Below 960 px the phone is one flat plane (no stacked 3D slabs, small angles); portrait = phone above the text.
+  const small = matchMedia('(max-width: 959px)'), stack = matchMedia('(max-width: 959px) and (orientation: portrait)');
   const clamp = (v) => Math.min(1, Math.max(0, v));
   const ease = (t) => t * t * (3 - 2 * t);
   const mix = (a, b, t) => a + (b - a) * t;
   const $ = (s) => document.querySelector(s);
 
-  // Pause decorative animations while the tab is hidden.
-  document.addEventListener('visibilitychange', () => root.classList.toggle('paused', document.hidden));
+  // Pause decorative animations while the tab is hidden; redraw on return (the scroll position may have changed).
+  document.addEventListener('visibilitychange', () => { root.classList.toggle('paused', document.hidden); if (!document.hidden) request(); });
 
   // Menus: close on link choice, Escape and outside click (details/summary works without this).
   const menus = [...document.querySelectorAll('details.menu, details.langs')];
@@ -31,57 +33,78 @@
   if (!story || !device || !slots.story || !slots.final) return;
   const heroCopy = $('.hero-copy'), forge = $('.forge'), stage = story.querySelector('.stage');
 
-  // ONE phone: it leaves the hero slot for a fixed 3D layer and is placed every frame between three empty slots
+  // ONE phone: it leaves the hero slot for a fixed layer and is placed every frame between three empty slots
   // (hero → story stage → download). When a transition is complete it sits exactly on its slot, so it scrolls natively.
   const layer = document.createElement('div');
   layer.className = 'phone-layer';
   const glow = document.createElement('i'), shadow = document.createElement('i');
-  glow.className = 'p-glow'; shadow.className = 'p-shadow';
+  glow.className = 'p-glow'; shadow.className = 'p-shadow'; shadow.style.opacity = '0.65';
   layer.append(glow, shadow, device);
   document.body.append(layer);
 
-  // Screens: the story step nearest the viewport centre picks the screen (before the story: home, after it: the emblem).
+  // Screens, in story order (the emblem panel last). A screen is shown only once its image is decoded; until then (or if it
+  // fails) the previous one stays, so the display is never empty. Mobile CSS slides the new screen over the old one
+  // (.prev stays underneath, .left = before the current one), so two screens are never blended.
   const screen = device.querySelector('.screen');
-  const shots = new Map([...screen.querySelectorAll('.shot')].map((img) => [img.getAttribute('src').replace(/^.*\/|\.webp$/g, ''), img]));
-  const final = screen.querySelector('.final');
+  const panes = [...screen.querySelectorAll('.shot'), screen.querySelector('.final')];
+  const paneOf = (id) => (id === 'final' ? panes.at(-1) : panes.find((p) => p.getAttribute('src')?.replace(/^.*\/|\.webp$/g, '') === id));
+  const imgOf = (p) => (p.tagName === 'IMG' ? p : p.querySelector('img'));
+  const ready = (p) => { const i = imgOf(p); return !i || (i.complete && i.naturalWidth > 0); };
+  panes.forEach((p) => { const i = imgOf(p); if (i) { i.loading = 'eager'; i.decode().catch(() => {}); } });
   const cap = document.createElement('p');
   cap.className = 'stage-cap';
   stage.append(cap);
   const steps = [...story.querySelectorAll('.step')];
-  let current = null;
-  const show = (step) => {
-    if (step === current) return;
+  const firsts = new Set([...story.querySelectorAll('.chapter')].map((c) => c.querySelector('.step')));
+  let current = null, wanted = null, onPane = panes[0];
+  const apply = (step) => {
+    const pane = paneOf(step.dataset.screen);
+    if (!pane) return;
+    if (!ready(pane)) { imgOf(pane).decode().then(() => { if (wanted === step) apply(step); }, () => {}); return; }
     current = step;
-    const id = step.dataset.screen;
-    shots.forEach((img, key) => img.classList.toggle('on', key === id));
-    final.classList.toggle('on', id === 'final');
+    if (pane !== onPane) {
+      const at = panes.indexOf(pane), prev = onPane;
+      panes.forEach((p, i) => { p.classList.toggle('on', p === pane); p.classList.toggle('prev', p === prev); p.classList.toggle('left', i < at && p !== prev); });
+      onPane = pane;
+    }
     cap.textContent = step.querySelector('figcaption')?.textContent ?? '';
     const chapter = step.closest('.chapter');
     story.querySelectorAll('.chapter').forEach((c) => c.classList.toggle('active', c === chapter));
     root.style.setProperty('--heat', chapter.dataset.heat);
   };
-  const pick = (vh) => {
+  const show = (step) => { if (step !== wanted) { wanted = step; if (step !== current) apply(step); } };
+  // Desktop: the step nearest the viewport centre. Portrait mobile: the last step whose caption crossed the reading line
+  // in the text area below the phone.
+  const pick = (vh, line) => {
     let best = steps[0], dist = Infinity;
-    for (const s of steps) { const r = s.getBoundingClientRect(); const d = Math.abs(r.top + r.height / 2 - vh / 2); if (d < dist) { dist = d; best = s; } }
+    for (const s of steps) {
+      const r = s.getBoundingClientRect();
+      // A chapter's first screen already appears when its heading reaches the line.
+      if (line !== undefined) { if ((firsts.has(s) ? s.closest('.chapter').getBoundingClientRect().top : r.top) <= line) best = s; continue; }
+      const d = Math.abs(r.top + r.height / 2 - vh / 2); if (d < dist) { dist = d; best = s; }
+    }
     show(best);
   };
+  // Portrait mobile: text that scrolls up to the phone fades out before it reaches it (never on top of the screen).
+  const texts = [...story.querySelectorAll('.chapter-head > *, .step figcaption')];
+  const fadeTexts = (limit) => texts.forEach((e) => {
+    const o = limit === null ? '' : clamp((e.getBoundingClientRect().top - limit) / 56).toFixed(2);
+    if (e.style.opacity !== o) e.style.opacity = o;
+  });
 
-  // Poses [rotateX, rotateY, rotateZ] in degrees: three-quarter hero, near-frontal for reading, opposite angle at the end.
+  // Poses [rotateX, rotateY, rotateZ] in degrees: three-quarter hero, frontal for reading, opposite angle at the end.
   const POSES = {
     desktop: { hero: [7, -24, 3], story: [2, -7, 0], final: [9, 20, -3] },
-    mobile: { hero: [8, -16, 2], story: [0, 0, 0], final: [9, 14, -2] },
+    mobile: { hero: [5, -12, 1.5], story: [0, 0, 0], final: [5, 10, -1.5] },
   };
   const ASPECT = 1000 / 470; // device height / width (see .device in home.css)
-  let base = 0, fill = 1, mobile = false;
+  let base = 0, mobile = false, width = 0;
   const measure = () => {
-    // Full-screen only for portrait phones; in landscape the screen would be cropped to a strip.
-    mobile = innerWidth < 960 && innerHeight > innerWidth;
-    const sw = slots.story.getBoundingClientRect().width;
-    // Mobile immersive: the screen (93.2 % of the width, 205.9 % of it in height) has to cover the viewport.
-    fill = mobile && sw ? Math.max(innerWidth / (sw * 0.932), innerHeight / (sw * 2.059)) : 1;
-    // Render the device at its largest on-screen size so it is only ever scaled down (stays sharp).
-    base = Math.ceil(Math.max(slots.hero.getBoundingClientRect().width, sw * fill, slots.final.getBoundingClientRect().width));
-    device.style.setProperty('--base', `${base}px`);
+    mobile = small.matches;
+    // Render the device at its largest on-screen size so it is only ever scaled down (stays sharp). Only a real change
+    // re-renders it: mobile toolbars resize the viewport while scrolling, the svh-based slots do not.
+    const b = Math.ceil(Math.max(slots.hero.getBoundingClientRect().width, slots.story.getBoundingClientRect().width, slots.final.getBoundingClientRect().width));
+    if (b !== base) { base = b; device.style.setProperty('--base', `${base}px`); }
   };
 
   const center = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width });
@@ -95,12 +118,8 @@
     const st = story.getBoundingClientRect();
     // One progress model in document coordinates: a = hero → story (until the stage sticks), c = story → download.
     const stickY = st.top + y, releaseY = st.bottom + y - vh, landY = rf.top + rf.height / 2 + y - vh / 2;
-    const target = {
-      a: clamp(y / Math.max(1, stickY)),
-      c: clamp((y - releaseY) / Math.max(1, landY - releaseY)),
-      imm: mobile ? Math.min(clamp((y - stickY) / (vh * 0.5)), clamp((releaseY - y) / (vh * 0.6))) : 0,
-    };
-    if (still) { target.a = Math.round(target.a); target.c = Math.round(target.c); target.imm = 0; }
+    const target = { a: clamp(y / Math.max(1, stickY)), c: clamp((y - releaseY) / Math.max(1, landY - releaseY)) };
+    if (still) { target.a = Math.round(target.a); target.c = Math.round(target.c); }
     // Light smoothing (time constant 70 ms) so fast flicks and jumps glide without trailing the visitor.
     if (!cur || still) cur = { ...target };
     else {
@@ -108,28 +127,32 @@
       for (const key in cur) cur[key] += (target[key] - cur[key]) * k;
     }
     last = now;
-    const a = ease(cur.a), c = ease(cur.c), imm = ease(cur.imm);
+    const a = ease(cur.a), c = ease(cur.c);
 
     // Position follows the linear progress (the slots move with the page, so the phone holds steady on screen);
     // size and angle follow the eased progress (soft start and landing).
     const box = between(between(center(rh), center(rs), cur.a), center(rf), cur.c);
-    const w = mix(mix(rh.width, rs.width, a), rf.width, c) * (1 + (fill - 1) * imm);
+    const w = mix(mix(rh.width, rs.width, a), rf.width, c);
     const P = POSES[mobile ? 'mobile' : 'desktop'];
     let [rx, ry, rz] = [0, 1, 2].map((i) => mix(mix(P.hero[i], P.story[i], a), P.final[i], c));
-    // Alive but calm while reading: a slow sway of a few degrees, none at full screen.
-    const sway = a * (1 - c) * (1 - imm);
+    // Desktop: alive but calm while reading, a slow sway of a few degrees. Mobile: steady.
+    const sway = mobile ? 0 : a * (1 - c);
     ry += Math.sin(y / vh * 1.1) * 3 * sway;
     rx += Math.cos(y / vh * 0.8) * 1.2 * sway;
     if (still) rx = ry = rz = 0;
     device.style.transform = `translate3d(${(box.x - base / 2).toFixed(2)}px, ${(box.y - base * ASPECT / 2).toFixed(2)}px, 0) scale(${(w / base).toFixed(4)}) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg)`;
     device.style.setProperty('--gl', `${(ry * 1.6).toFixed(1)}deg`);
+    // Flat mobile phone: the back plate shifts towards the side that turns away, which reads as the body's thickness.
+    if (mobile) {
+      const t = base * 0.036, rad = Math.PI / 180;
+      device.style.setProperty('--ex', `${(-t * Math.sin(ry * rad)).toFixed(2)}px`);
+      device.style.setProperty('--ey', `${(t * Math.sin(rx * rad)).toFixed(2)}px`);
+    }
 
-    // Contact shadow under the phone and the warm light behind it; both give way when the screen fills the view.
-    const h = w * ASPECT, frameVis = 1 - imm;
+    // Contact shadow under the phone and the warm light behind it.
+    const h = w * ASPECT;
     shadow.style.transform = `translate3d(${(box.x - 50).toFixed(1)}px, ${(box.y + h * 0.5 + w * 0.06 - 10).toFixed(1)}px, 0) scale(${(w * 1.05 / 100).toFixed(3)}, ${(w * 0.22 / 20).toFixed(3)})`;
-    shadow.style.opacity = (0.65 * frameVis).toFixed(3);
     glow.style.transform = `translate3d(${(box.x - 50).toFixed(1)}px, ${(box.y - 50).toFixed(1)}px, 0) scale(${(w * 2.4 / 100).toFixed(3)})`;
-    glow.style.opacity = frameVis.toFixed(3);
 
     // Hero copy steps back as it leaves; the steel drifts slightly behind everything (depth).
     if (heroCopy) {
@@ -139,21 +162,28 @@
       heroCopy.style.transform = k ? `translate3d(0, ${(-k * 40).toFixed(1)}px, 0) scale(${(1 - k * 0.04).toFixed(3)})` : '';
     }
     if (forge) forge.style.transform = still ? '' : `translate3d(0, ${(-Math.min(y * 0.04, 90)).toFixed(1)}px, 0)`;
-    root.classList.toggle('immersive', imm > 0.5);
     root.classList.toggle('scrolled', y > 24);
-    pick(vh);
+    if (stack.matches) {
+      const limit = Math.max(rs.bottom, box.y + h / 2) + 8; // text fades out above this line (just below the phone)
+      fadeTexts(limit);
+      pick(vh, limit + (vh - limit) * 0.35);
+    } else { fadeTexts(null); pick(vh, mobile ? vh * 0.6 : undefined); } // landscape phones: caption crosses 60 % of the view
 
-    const moving = Math.abs(target.a - cur.a) + Math.abs(target.c - cur.c) + Math.abs(target.imm - cur.imm) > 0.0005;
+    const moving = Math.abs(target.a - cur.a) + Math.abs(target.c - cur.c) > 0.0005;
     if (moving) request();
   };
   const request = () => { if (!raf) raf = requestAnimationFrame(frame); };
-  const relayout = () => { measure(); cur = null; request(); };
+  // A width change (rotation, window resize) re-plans everything; a height-only change (mobile toolbar) just redraws.
+  const relayout = () => { measure(); if (innerWidth !== width) { width = innerWidth; cur = null; } request(); };
 
+  width = innerWidth;
   measure();
   frame(performance.now());
   addEventListener('scroll', request, { passive: true });
   addEventListener('resize', relayout, { passive: true });
   addEventListener('load', relayout);
+  addEventListener('pageshow', relayout);
   new ResizeObserver(() => { measure(); request(); }).observe(document.body);
-  reduce.addEventListener('change', relayout);
+  reduce.addEventListener('change', () => { cur = null; relayout(); });
+  stack.addEventListener('change', () => { cur = null; relayout(); });
 })();
