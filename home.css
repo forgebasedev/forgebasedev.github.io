@@ -278,6 +278,8 @@ section.download { text-align: center; background: radial-gradient(ellipse 60% 7
 .store.on { border-color: var(--accent); }
 .store.on .store-v { color: var(--link); }
 .store.off { cursor: default; }
+.store.off .store-v { text-transform: none; letter-spacing: 0; font-weight: 600; }
+#download-h { scroll-margin-top: 1.5rem; }
 .store-note { margin: 1rem 0 0; color: var(--muted); font-size: .9rem; }
 .stores-footer { flex-direction: column; align-items: stretch; max-width: 16rem; }
 .stores-footer .store { min-width: 0; min-height: 52px; padding: .45rem .9rem; }
