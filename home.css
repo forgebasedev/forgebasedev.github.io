@@ -163,6 +163,25 @@ details > summary::-webkit-details-marker { display: none; }
 .shot.on { opacity: 1; transform: none; }
 .final { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, #241510, #111 70%); opacity: 0; transition: opacity .6s; }
 .final img { width: 62%; height: auto; }
+/* Settings that unfold while scrolling: strips of two real captures (764 px wide: closed = settings-closed, open = privacy).
+   Rows y0..y1 of a capture sit at margin-top -y0/7.64 % (margins count in widths). --k1/--k2 (0..1, home.js) open
+   "Your data" and "Legal & privacy"; at 0 the pane is the closed capture, at 1 exactly the open one. */
+.unfold { --k1: 0; --k2: 0; --h1: 0; --h2: 0; overflow: hidden; }
+.unfold > span { display: block; position: relative; overflow: hidden; }
+.unfold img { position: absolute; top: 0; left: 0; width: 100%; height: auto; max-width: none; }
+.u-top { aspect-ratio: 764 / 548; }
+.u-h1, .u-h2 { aspect-ratio: 764 / 86; }
+.u-h1 img { margin-top: -71.7277%; }
+.u-h1 .o { opacity: var(--h1); }
+.u-b1 { padding-top: calc(var(--k1) * 50.2618%); }
+.u-b1 img, .u-e1 img { margin-top: -82.9843%; }
+.u-e1 { aspect-ratio: 764 / 78; }
+.u-h2 img { margin-top: -93.1937%; }
+.u-h2 .o { margin-top: -143.4555%; opacity: var(--h2); }
+.u-b2 { padding-top: calc(var(--k2) * 66.2304%); }
+.u-b2 img { margin-top: -154.7120%; }
+.u-e2 { aspect-ratio: 764 / 890; }
+.u-e2 img { margin-top: -104.4503%; }
 .final.on { opacity: 1; }
 .stage-cap { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; color: var(--soft); font-size: .9rem; text-align: center; transition: opacity .3s; }
 .chapters { position: relative; z-index: 2; }
@@ -180,6 +199,7 @@ details > summary::-webkit-details-marker { display: none; }
 .js .step { min-height: 70vh; }
 .js .step figcaption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .js .chapter.last .step { min-height: 90vh; }
+.js .step[data-screen="privacy"] { min-height: 130vh; } /* scroll room for the settings to unfold */
 .no-js .chapter { padding-top: 4rem; padding-bottom: 2rem; }
 .no-js .steps { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 
@@ -230,6 +250,9 @@ details > summary::-webkit-details-marker { display: none; }
   .js .chapter { max-width: 34rem; margin: 0 auto; padding: 0 var(--gutter) 7svh; }
   .js .step { min-height: 19svh; }
   .js .chapter.last .step { min-height: 30svh; }
+  .js .step[data-screen="privacy"] { min-height: 60svh; }
+  /* its caption stays just below the phone while the settings unfold (below the 56 px fade band of home.js fadeTexts) */
+  .js .step[data-screen="privacy"] figure { position: sticky; top: calc(var(--head) + env(safe-area-inset-top) + 10px + var(--sdw) * 2.1277 + 4.25rem); }
 }
 @media (max-width: 959px) and (orientation: landscape) {
   .story { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
@@ -238,6 +261,8 @@ details > summary::-webkit-details-marker { display: none; }
   .slot-story { --dw: min(230px, calc((100svh - var(--head) - 24px) * .47)); }
   .js .chapter { padding: 3rem var(--gutter) 12svh 0; }
   .js .step { min-height: 55svh; }
+  .js .step[data-screen="privacy"] { min-height: 110svh; }
+  .js .step[data-screen="privacy"] figure { position: sticky; top: 45svh; }
 }
 .demo-note { margin: 1.4rem 0 0; color: var(--muted); font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 

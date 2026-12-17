@@ -47,10 +47,13 @@
   // (.prev stays underneath, .left = before the current one), so two screens are never blended.
   const screen = device.querySelector('.screen');
   const panes = [...screen.querySelectorAll('.shot'), screen.querySelector('.final')];
-  const paneOf = (id) => (id === 'final' ? panes.at(-1) : panes.find((p) => p.getAttribute('src')?.replace(/^.*\/|\.webp$/g, '') === id));
-  const imgOf = (p) => (p.tagName === 'IMG' ? p : p.querySelector('img'));
-  const ready = (p) => { const i = imgOf(p); return !i || (i.complete && i.naturalWidth > 0); };
-  panes.forEach((p) => { const i = imgOf(p); if (i) { i.loading = 'eager'; i.decode().catch(() => {}); } });
+  const paneOf = (id) => (id === 'final' ? panes.at(-1) : panes.find((p) => (p.dataset.screen ?? p.getAttribute('src')?.replace(/^.*\/|\.webp$/g, '')) === id));
+  const imgsOf = (p) => (p.tagName === 'IMG' ? [p] : [...p.querySelectorAll('img')]);
+  const ready = (p) => imgsOf(p).every((i) => i.complete && i.naturalWidth > 0);
+  panes.forEach((p) => imgsOf(p).forEach((i) => { i.loading = 'eager'; i.decode().catch(() => {}); }));
+  // The settings pane unfolds with the scroll position inside its own (tall) step: first "Your data", then "Legal & privacy".
+  const unfold = screen.querySelector('.unfold');
+  const unfoldStep = unfold && story.querySelector(`.step[data-screen="${unfold.dataset.screen}"]`);
   const cap = document.createElement('p');
   cap.className = 'stage-cap';
   stage.append(cap);
@@ -60,7 +63,7 @@
   const apply = (step) => {
     const pane = paneOf(step.dataset.screen);
     if (!pane) return;
-    if (!ready(pane)) { imgOf(pane).decode().then(() => { if (wanted === step) apply(step); }, () => {}); return; }
+    if (!ready(pane)) { Promise.all(imgsOf(pane).map((i) => i.decode())).then(() => { if (wanted === step) apply(step); }, () => {}); return; }
     current = step;
     if (pane !== onPane) {
       const at = panes.indexOf(pane), prev = onPane;
@@ -120,6 +123,12 @@
     const stickY = st.top + y, releaseY = st.bottom + y - vh, landY = rf.top + rf.height / 2 + y - vh / 2;
     const target = { a: clamp(y / Math.max(1, stickY)), c: clamp((y - releaseY) / Math.max(1, landY - releaseY)) };
     if (still) { target.a = Math.round(target.a); target.c = Math.round(target.c); }
+    // u: 0 = settings closed when the step arrives, 1 = both sections open well before it leaves. Reduced motion: open.
+    // Portrait mobile reads below the phone, so the step arrives lower in the view there.
+    if (unfoldStep) {
+      const r = unfoldStep.getBoundingClientRect(), [from, span] = stack.matches ? [0.92, 0.75] : [0.6, 0.6];
+      target.u = still ? 1 : clamp((vh * from - r.top) / (r.height * span));
+    }
     // Light smoothing (time constant 70 ms) so fast flicks and jumps glide without trailing the visitor.
     if (!cur || still) cur = { ...target };
     else {
@@ -128,6 +137,13 @@
     }
     last = now;
     const a = ease(cur.a), c = ease(cur.c);
+    if (unfold) { // "Your data" opens first, a short pause, then "Legal & privacy"; each chevron flips early in its opening
+      const k1 = ease(clamp(cur.u / 0.45)), k2 = ease(clamp((cur.u - 0.55) / 0.45));
+      for (const [name, v] of Object.entries({ '--k1': k1, '--k2': k2, '--h1': clamp(k1 * 4), '--h2': clamp(k2 * 4) })) {
+        const s = v.toFixed(4);
+        if (unfold.style.getPropertyValue(name) !== s) unfold.style.setProperty(name, s);
+      }
+    }
 
     // Position follows the linear progress (the slots move with the page, so the phone holds steady on screen);
     // size and angle follow the eased progress (soft start and landing).
@@ -169,7 +185,7 @@
       pick(vh, limit + (vh - limit) * 0.35);
     } else { fadeTexts(null); pick(vh, mobile ? vh * 0.6 : undefined); } // landscape phones: caption crosses 60 % of the view
 
-    const moving = Math.abs(target.a - cur.a) + Math.abs(target.c - cur.c) > 0.0005;
+    const moving = Math.abs(target.a - cur.a) + Math.abs(target.c - cur.c) + Math.abs((target.u ?? 0) - (cur.u ?? 0)) > 0.0005;
     if (moving) request();
   };
   const request = () => { if (!raf) raf = requestAnimationFrame(frame); };
