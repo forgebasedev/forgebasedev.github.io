@@ -124,9 +124,10 @@
     const target = { a: clamp(y / Math.max(1, stickY)), c: clamp((y - releaseY) / Math.max(1, landY - releaseY)) };
     if (still) { target.a = Math.round(target.a); target.c = Math.round(target.c); }
     // u: 0 = settings closed when the step arrives, 1 = both sections open well before it leaves. Reduced motion: open.
-    // Portrait mobile reads below the phone, so the step arrives lower in the view there.
+    // Portrait mobile reads below the phone, so the step arrives lower in the view there. Desktop: the pane arrives at a
+    // step top of 0.54–0.66 vh depending on the language's chapter text (zh shortest), so it starts closed below that.
     if (unfoldStep) {
-      const r = unfoldStep.getBoundingClientRect(), [from, span] = stack.matches ? [0.92, 0.75] : [0.6, 0.6];
+      const r = unfoldStep.getBoundingClientRect(), [from, span] = stack.matches ? [0.92, 0.75] : [0.45, 0.6];
       target.u = still ? 1 : clamp((vh * from - r.top) / (r.height * span));
     }
     // Light smoothing (time constant 70 ms) so fast flicks and jumps glide without trailing the visitor.
